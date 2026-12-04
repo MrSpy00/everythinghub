@@ -22,7 +22,7 @@ export const BRUCE_EVOLUTION_PROFILE: FirmwareProfile = {
   longDescription:
     "BruceEvolution, M5StickS3 donanımı için düzeltilmiş bir Bruce dağıtımıdır: BLE adres tipi koruması, GATT isim çözümleme, tek geçişli tarama, BLE Death Attack, saat/UTC düzeltmeleri ve nRF24 kanal atlama. Tüm imajlar 0x0 adresine yazılan birleşik (merged) fabrika imajlarıdır; ek dosya gerekmez.",
   longDescriptionEn:
-    "BruceEvolution is a corrected Bruce distribution for M5StickS3: BLE address-type preservation, GATT name resolution, single-pass scanning, BLE Death Attack, clock/UTC fixes and nRF24 channel hopping. Every image is a merged factory image written at 0x0 — no extra files required.",
+    "BruceEvolution is a corrected Bruce distribution for M5StickS3: BLE address-type preservation, GATT name resolution, single-pass scanning, BLE Death Attack, clock/UTC fixes, nRF24 channel hopping and an nRF24 power profile that keeps working on modules without a decoupling capacitor. Every image is a merged factory image written at 0x0 — no extra files required.",
   category: "security-mesh",
   supportedChips: ["ESP32-S3"],
   stars: "—",
