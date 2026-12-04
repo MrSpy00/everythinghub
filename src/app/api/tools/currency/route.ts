@@ -80,9 +80,9 @@ export async function GET(request: NextRequest) {
 
   // 2. Fetch Gold & Precious Metal Rates (Spot Ounce Prices)
   let ounceGoldUsd = 2750; // Current spot baseline
-  let ounceSilverUsd = 32.5;
-  let ouncePlatUsd = 980;
-  let ouncePallUsd = 1020;
+  const ounceSilverUsd = 32.5;
+  const ouncePlatUsd = 980;
+  const ouncePallUsd = 1020;
 
   try {
     const cgGoldRes = await fetch(

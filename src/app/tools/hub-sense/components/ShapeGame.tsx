@@ -68,6 +68,9 @@ export function ShapeGame({
     roundTimerSeconds && roundTimerSeconds > 0 ? roundTimerSeconds : null
   );
 
+  // handleSubmit is declared below and is already invoked by the
+  // `secondsLeft === 0` effect, so the countdown only decrements. Calling it
+  // here as well submitted the same round twice.
   useEffect(() => {
     if (!roundTimerSeconds || roundTimerSeconds <= 0) {
       setSecondsLeft(null);
@@ -79,7 +82,6 @@ export function ShapeGame({
         if (prev === null) return null;
         if (prev <= 1) {
           clearInterval(interval);
-          handleSubmit();
           return 0;
         }
         return prev - 1;

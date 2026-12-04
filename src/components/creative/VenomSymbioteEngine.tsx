@@ -290,7 +290,7 @@ export function VenomSymbioteEngine() {
     const drops:   Drop[] = [];
 
     // Shared PRNG instance (refreshed per filament via its own seeded generator)
-    let sharedRand = xorshift(Date.now() & 0xffffffff);
+    const sharedRand = xorshift(Date.now() & 0xffffffff);
 
     // ── Filament factory ─────────────────────────────────────────────────────
     function spawnFilament(rect: Rect): Filament {

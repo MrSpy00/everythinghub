@@ -83,7 +83,7 @@ async function fetchRealPlaylistData(playlistId: string): Promise<SpotifyPlaylis
   let realFollowers: number | null = null;
   let curatorNameFromOg = "";
   let realTotalTracks: number | null = null;
-  let customDescription = "";
+  const customDescription = "";
   let oembedTitle = "";
   let oembedCover = "";
 
@@ -326,12 +326,12 @@ async function fetchRealProfileData(queryOrId: string, type: "artist" | "user" =
   let resolvedAvatar = "";
   let resolvedFollowers: number | null = null;
   let resolvedMonthlyListeners: number | null = null;
-  let resolvedBio = "";
+  const resolvedBio = "";
   let resolvedGenres: string[] = [];
   let topTracks: SpotifyTrack[] = [];
   let discography: DiscographyItem[] = [];
-  let publicPlaylists: PublicPlaylistSummary[] = [];
-  let verified = true;
+  const publicPlaylists: PublicPlaylistSummary[] = [];
+  const verified = true;
   let popularity = 75;
 
   // 1. Deezer Artist API Resolution (Direct Artist ID, fans, 1000x1000 HD photo, top songs)

@@ -71,14 +71,6 @@ export default function SpotifyPlaylistClient() {
   }, []);
 
   useEffect(() => {
-    const url = searchParams.get('url');
-    if (url) {
-      setInputUrl(url);
-      handleAnalyze(url);
-    }
-  }, [searchParams]);
-
-  useEffect(() => {
     return () => {
       abortControllerRef.current?.abort();
     };
@@ -136,8 +128,18 @@ export default function SpotifyPlaylistClient() {
     }
   };
 
-  const handleLoadDemo = (key: string) => {
-    if (DEMO_PLAYLISTS[key]) {
+  // Deep link: /tools/spotify-playlist-analyzer?url=<playlist>. Runs after
+  // handleAnalyze exists, which the previous placement did not.
+  useEffect(() => {
+    const url = searchParams.get("url");
+    if (url) {
+      setInputUrl(url);
+      void handleAnalyze(url);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
+
+  const handleLoadDemo = (key: string) => {    if (DEMO_PLAYLISTS[key]) {
       setAnalysisData(DEMO_PLAYLISTS[key]);
       toast.info(isTurkish ? "Hazır demo verisi yüklendi." : "Loaded preset demo dataset.");
     }

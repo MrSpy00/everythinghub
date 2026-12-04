@@ -336,7 +336,7 @@ async function fetchRealYouTubeChannel(targetUrl: string): Promise<YTChannelAnal
     let videoCountText = "";
     let description = unescapeHtml(ogDesc);
     let keywords: string[] = [];
-    let country: string | undefined = undefined;
+    const country: string | undefined = undefined;
 
     const ytDataMatch =
       html.match(/var ytInitialData = ({[\s\S]*?});<\/script>/) ||

@@ -150,9 +150,9 @@ export function CurrencyExchangeClient() {
       if (!loadedRates.GBP) loadedRates.GBP = 0.782;
 
       let ounceGoldUsd = 2750;
-      let ounceSilverUsd = 32.5;
-      let ouncePlatUsd = 980;
-      let ouncePallUsd = 1020;
+      const ounceSilverUsd = 32.5;
+      const ouncePlatUsd = 980;
+      const ouncePallUsd = 1020;
 
       try {
         const goldRes = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=pax-gold,tether-gold&vs_currencies=usd");

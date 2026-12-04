@@ -260,7 +260,7 @@ export default function YTChannelClient() {
   const filteredVideos = useMemo(() => {
     if (!channelData?.latestVideos) return [];
 
-    let list = channelData.latestVideos.filter((v) => {
+    const list = channelData.latestVideos.filter((v) => {
       const q = videoSearch.toLowerCase().trim();
       if (!q) return true;
       return v.title.toLowerCase().includes(q) || (v.descriptionSnippet && v.descriptionSnippet.toLowerCase().includes(q));
