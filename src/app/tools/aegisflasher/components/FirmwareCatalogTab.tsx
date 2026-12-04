@@ -5,7 +5,6 @@ import {
   Search,
   Filter,
   Download,
-  ExternalLink,
   GitBranch,
   Layers,
   RefreshCw,
@@ -366,7 +365,7 @@ export const FirmwareCatalogTab: React.FC<FirmwareCatalogTabProps> = ({
                 )}
               </div>
 
-              {/* Action Buttons */}
+              {/* Action Buttons — one docs button: documentationUrl, else websiteUrl */}
               <div className="flex items-center justify-between gap-2.5 mt-5 pt-3.5 border-t border-white/5">
                 <div className="flex items-center gap-1.5">
                   {fw.githubUrl && (
@@ -380,26 +379,15 @@ export const FirmwareCatalogTab: React.FC<FirmwareCatalogTabProps> = ({
                       <GitBranch className="w-4 h-4" />
                     </a>
                   )}
-                  {fw.documentationUrl && (
+                  {(fw.documentationUrl || fw.websiteUrl) && (
                     <a
-                      href={fw.documentationUrl}
+                      href={fw.documentationUrl || fw.websiteUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="p-2.5 rounded-xl bg-zinc-900 border border-white/10 text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all shadow-sm"
                       title={t("documentation")}
                     >
                       <BookOpen className="w-4 h-4" />
-                    </a>
-                  )}
-                  {fw.websiteUrl && (
-                    <a
-                      href={fw.websiteUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="p-2.5 rounded-xl bg-zinc-900 border border-white/10 text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all shadow-sm"
-                      title={t("official_docs")}
-                    >
-                      <ExternalLink className="w-4 h-4" />
                     </a>
                   )}
                 </div>
