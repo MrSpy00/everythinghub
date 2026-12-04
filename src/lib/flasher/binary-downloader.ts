@@ -22,6 +22,24 @@ function fetchWithTimeout(
   );
 }
 
+/**
+ * Resolves the expected byte length of a firmware URL without downloading it.
+ * GitHub release assets answer with Content-Length on a HEAD request, so a
+ * truncated transfer can be detected instead of flashed. Returns 0 when the
+ * length is unknown (the caller then trusts the download).
+ */
+async function probeContentLength(url: string): Promise<number> {
+  try {
+    const resp = await fetchWithTimeout(url, { method: "HEAD" }, FETCH_TIMEOUT_MS);
+    if (!resp.ok) return 0;
+    const raw = resp.headers.get("content-length");
+    const len = raw ? parseInt(raw, 10) : 0;
+    return Number.isFinite(len) && len > 0 ? len : 0;
+  } catch {
+    return 0;
+  }
+}
+
 export async function downloadBinaryWithFallback(url: string): Promise<Uint8Array> {
   // Normalize GitHub blob URLs to raw
   let targetUrl = url;
@@ -31,54 +49,59 @@ export async function downloadBinaryWithFallback(url: string): Promise<Uint8Arra
       .replace('/blob/', '/');
   }
 
-  // Tier 1: Direct Fetch
-  try {
-    const directResp = await fetchWithTimeout(targetUrl, {}, BINARY_TIMEOUT_MS);
-    if (directResp.ok) {
-      const ab = await directResp.arrayBuffer();
-      if (ab.byteLength > 0) return new Uint8Array(ab);
-    }
-  } catch {
-    // Direct fetch failed (CORS / timeout), fall through to server proxy
-  }
+  // A truncated image flashes a bricked board, so the length is checked before
+  // the bytes are handed to the flasher.
+  const expectedLength = await probeContentLength(targetUrl);
+  const looksComplete = (data: Uint8Array) =>
+    data.byteLength > 0 && (expectedLength === 0 || data.byteLength === expectedLength);
 
-  // Tier 2: Internal AegisFlasher Server Proxy Route (Highest Reliability)
-  try {
-    const proxyApiUrl = `/api/flasher/proxy?url=${encodeURIComponent(targetUrl)}`;
-    const proxyResp = await fetchWithTimeout(proxyApiUrl, {}, BINARY_TIMEOUT_MS);
-    if (proxyResp.ok) {
-      const ab = await proxyResp.arrayBuffer();
-      if (ab.byteLength > 0) return new Uint8Array(ab);
-    }
-  } catch {
-    // Server proxy failed, try fallback public CORS proxies
-  }
+  const rejectReason: string[] = [];
 
-  // Tier 3: External CorsProxy.io
-  try {
-    const corsProxyUrl = `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`;
-    const corsResp = await fetchWithTimeout(corsProxyUrl, {}, BINARY_TIMEOUT_MS);
-    if (corsResp.ok) {
-      const ab = await corsResp.arrayBuffer();
-      if (ab.byteLength > 0) return new Uint8Array(ab);
+  const tryDownload = async (label: string, downloadUrl: string) => {
+    try {
+      const resp = await fetchWithTimeout(downloadUrl, {}, BINARY_TIMEOUT_MS);
+      if (!resp.ok) {
+        rejectReason.push(`${label}: HTTP ${resp.status}`);
+        return null;
+      }
+      const ab = await resp.arrayBuffer();
+      const data = new Uint8Array(ab);
+      if (!looksComplete(data)) {
+        rejectReason.push(
+          `${label}: ${data.byteLength} B / ${expectedLength || "?"} B (truncated)`
+        );
+        return null;
+      }
+      return data;
+    } catch (err: any) {
+      rejectReason.push(`${label}: ${err?.name === "AbortError" ? "timeout" : err?.message || "failed"}`);
+      return null;
     }
-  } catch {
-    // Fall through to Tier 4
-  }
+  };
 
-  // Tier 4: External AllOrigins Raw Proxy
-  try {
-    const allOriginsUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`;
-    const aoResp = await fetchWithTimeout(allOriginsUrl, {}, BINARY_TIMEOUT_MS);
-    if (aoResp.ok) {
-      const ab = await aoResp.arrayBuffer();
-      if (ab.byteLength > 0) return new Uint8Array(ab);
-    }
-  } catch {
-    // All tiers exhausted
-  }
+  // Tier 1: Direct Fetch (works when GitHub sends CORS headers)
+  const direct = await tryDownload("direct", targetUrl);
+  if (direct) return direct;
+
+  // Tier 2: Internal AegisFlasher Server Proxy (highest reliability)
+  const proxied = await tryDownload("proxy", `/api/flasher/proxy?url=${encodeURIComponent(targetUrl)}`);
+  if (proxied) return proxied;
+
+  // Tier 3: External CORS proxy
+  const corsProxied = await tryDownload(
+    "corsproxy",
+    `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`
+  );
+  if (corsProxied) return corsProxied;
+
+  // Tier 4: AllOrigins raw proxy
+  const allOrigins = await tryDownload(
+    "allorigins",
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`
+  );
+  if (allOrigins) return allOrigins;
 
   throw new Error(
-    `Dosya indirilemedi: ${targetUrl}. Sunucu ve tüm proxy bağlantıları başarısız oldu (15s timeout).`
+    `Firmware indirilemedi (${targetUrl}). ${rejectReason.join("; ")}`
   );
 }
