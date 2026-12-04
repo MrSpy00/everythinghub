@@ -595,6 +595,26 @@ export const AegisFlasherClient: React.FC = () => {
     }
   };
 
+  // Deep link: /tools/aegisflasher?flash=<bin-url>&offset=0x0&erase=1
+  // Lets a firmware project ship a "Flash in browser" button that lands here
+  // with the image already loaded, so the user only plugs the board in.
+  const deepLinkHandled = useRef(false);
+  useEffect(() => {
+    if (deepLinkHandled.current || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const flashUrl = params.get("flash");
+    if (!flashUrl) return;
+    deepLinkHandled.current = true;
+
+    const rawOffset = (params.get("offset") || "0x0").trim();
+    const offset = rawOffset.toLowerCase().startsWith("0x")
+      ? parseInt(rawOffset, 16)
+      : parseInt(rawOffset, 10);
+    if (params.get("erase") === "1") setEraseAll(true);
+
+    void handleLoadCustomUrl(flashUrl, Number.isFinite(offset) ? offset : 0);
+  }, []);
+
   const handleReadFlashDump = async (offset: number, sizeBytes: number) => {
     if (!espEngineRef.current) return;
     try {

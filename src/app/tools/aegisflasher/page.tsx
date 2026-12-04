@@ -47,6 +47,12 @@ export const metadata: Metadata = {
     "MrSpy00",
     "everythinghub.com.tr",
     "everythinghub.info",
+    "bruceevolution",
+    "bruce evolution flasher",
+    "m5stickS3 web flasher",
+    "m5stack sticks3 firmware",
+    "bruce firmware web installer",
+    "esp32-s3 pico flashed online",
   ],
   alternates: {
     canonical: "https://www.everythinghub.com.tr/tools/aegisflasher",

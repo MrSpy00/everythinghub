@@ -4,8 +4,11 @@
  */
 
 import { FirmwareProfile } from "./types";
+import { BRUCE_EVOLUTION_PROFILE } from "./bruceevolution";
 
 export const FIRMWARE_CATALOG: FirmwareProfile[] = [
+  // 0. BruceEvolution (MrSpy00) — always-latest via stable asset names
+  BRUCE_EVOLUTION_PROFILE,
   // 1. WLED
   {
     id: "wled",
