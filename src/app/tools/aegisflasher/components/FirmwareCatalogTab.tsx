@@ -9,6 +9,7 @@ import {
   GitBranch,
   Layers,
   RefreshCw,
+  BookOpen,
 } from "lucide-react";
 import { FIRMWARE_CATALOG, getLocalizedFirmware, getLocalizedBuildDescription } from "@/lib/flasher/firmware-catalog";
 import { ChipFamily, ConnectionStatus, FirmwareProfile, FlashPartitionFile, MicrocontrollerCategory } from "@/lib/flasher/types";
@@ -377,6 +378,17 @@ export const FirmwareCatalogTab: React.FC<FirmwareCatalogTabProps> = ({
                       title={t("source_code")}
                     >
                       <GitBranch className="w-4 h-4" />
+                    </a>
+                  )}
+                  {fw.documentationUrl && (
+                    <a
+                      href={fw.documentationUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="p-2.5 rounded-xl bg-zinc-900 border border-white/10 text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all shadow-sm"
+                      title={t("documentation")}
+                    >
+                      <BookOpen className="w-4 h-4" />
                     </a>
                   )}
                   {fw.websiteUrl && (

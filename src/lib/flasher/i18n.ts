@@ -1,4 +1,4 @@
-/**
+﻿/**
  * aegisFlasher Comprehensive Dual-Language (TR/EN) Internationalization Engine
  * 100% complete coverage for all UI elements, tooltips, dialogs, technical terms, and hardware engines.
  */
@@ -65,6 +65,7 @@ export const I18N_DICTIONARY = {
     one_click_flash: "Tek Tıkla Flaşla",
     source_code: "GitHub Kaynak Kodu",
     official_docs: "Resmi Dokümantasyon",
+  documentation: "Dokümantasyon",
     smart_url_title: "Akıllı URL & GitHub Firmware Yükleyici",
     smart_url_badge: "Otomatik Analiz",
     smart_url_desc: "Doğrudan .bin linki, GitHub repo adresi veya release URL'si girin; dosyalar otomatik bulunup ayrıştırılır.",
@@ -353,6 +354,7 @@ export const I18N_DICTIONARY = {
     one_click_flash: "1-Click Flash",
     source_code: "GitHub Source Code",
     official_docs: "Official Documentation",
+  documentation: "Documentation",
     smart_url_title: "Smart URL & GitHub Firmware Loader",
     smart_url_badge: "Auto Analysis",
     smart_url_desc: "Enter a direct .bin link, GitHub repo or release URL; assets are automatically discovered and parsed.",

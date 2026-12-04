@@ -31,7 +31,7 @@ export const BRUCE_EVOLUTION_PROFILE: FirmwareProfile = {
   author: "MrSpy00 / aegisSoft",
   websiteUrl: "https://www.everythinghub.com.tr/tools/aegisflasher",
   githubUrl: "https://github.com/MrSpy00/BruceEvolution",
-  documentationUrl: "https://github.com/MrSpy00/BruceEvolution#readme",
+  documentationUrl: "https://github.com/MrSpy00/BruceEvolution/blob/main/docs/NRF24-WIRING.md",
   license: "AGPL-3.0",
   latestVersion: "latest",
   availableVersions: ["latest"],
