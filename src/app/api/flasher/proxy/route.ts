@@ -11,6 +11,7 @@ const ALLOWED_DOMAINS = [
   "github.com",
   "objects.githubusercontent.com",
   "github-releases.githubusercontent.com",
+  "release-assets.githubusercontent.com",
   "releases.arduino.cc",
   "downloads.arduino.cc",
   "firmware.arduino.cc",
@@ -114,20 +115,17 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const arrayBuffer = await response.arrayBuffer();
-
-    if (arrayBuffer.byteLength > MAX_SIZE_BYTES) {
-      return new NextResponse("Firmware file exceeds 64MB limit.", { status: 413 });
-    }
-
     const contentType =
       response.headers.get("content-type") || "application/octet-stream";
 
-    return new NextResponse(arrayBuffer, {
+    // Stream instead of buffering: a 4-8 MB firmware buffered through a serverless
+    // function hits the execution limit and returns nothing. Piping keeps memory
+    // flat and lets the browser start writing to the chip while it arrives.
+    return new NextResponse(response.body, {
       status: 200,
       headers: {
         "Content-Type": contentType,
-        "Content-Length": arrayBuffer.byteLength.toString(),
+        ...(contentLengthHeader ? { "Content-Length": contentLengthHeader } : {}),
         "Access-Control-Allow-Origin": "*",
         "Access-Control-Allow-Methods": "GET, OPTIONS",
         "Cache-Control": "private, max-age=3600",
