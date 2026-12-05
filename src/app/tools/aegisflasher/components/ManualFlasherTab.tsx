@@ -161,6 +161,13 @@ export const ManualFlasherTab: React.FC<ManualFlasherTabProps> = ({
           </button>
           <button
             type="button"
+            onClick={() => onApplyPreset("m5sticks3_8mb")}
+            className="px-3.5 py-1.5 rounded-2xl text-xs font-semibold bg-violet-500/15 text-violet-200 border border-violet-500/30 hover:bg-violet-500/25 hover:text-white backdrop-blur-xl transition-all"
+          >
+            M5StickS3 / BruceEvolution (0x0)
+          </button>
+          <button
+            type="button"
             onClick={() => onApplyPreset("esp8266")}
             className="px-3.5 py-1.5 rounded-2xl text-xs font-semibold bg-white/[0.04] text-zinc-300 border border-white/10 hover:bg-white/[0.08] hover:text-white backdrop-blur-xl transition-all"
           >

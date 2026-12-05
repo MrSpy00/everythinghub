@@ -45,6 +45,19 @@ export interface CleanReleaseInfo {
 // Built-in curated open-source microcontroller firmware database for instant fallback & search boost
 const CURATED_REPOSITORIES: GitHubRepoResponseItem[] = [
   {
+    id: 990000101,
+    full_name: "MrSpy00/BruceEvolution",
+    name: "BruceEvolution",
+    owner: { login: "MrSpy00", avatar_url: "https://avatars.githubusercontent.com/u/MrSpy00?v=4" },
+    description: "Stabilized Bruce v1.17 custom firmware for M5StickS3 (ESP32-S3-PICO-1-N8R8) with BLE/WiFi/RF/nRF24 & clock fixes.",
+    stargazers_count: 50,
+    forks_count: 5,
+    html_url: "https://github.com/MrSpy00/BruceEvolution",
+    topics: ["esp32-s3", "m5sticks3", "bruce", "nrf24", "ble", "wifi", "firmware"],
+    language: "C++",
+    updated_at: new Date().toISOString(),
+  },
+  {
     id: 139151528,
     full_name: "Aircoookie/WLED",
     name: "WLED",

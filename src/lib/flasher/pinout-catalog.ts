@@ -183,4 +183,37 @@ export const BOARD_PINOUTS: BoardPinoutProfile[] = [
       { pinNumber: "GND", label: "Ground", physicalPosition: "right", color: "ground", functions: ["0V VSS"], description: "Toprak" },
     ],
   },
+
+  // 6. M5Stack M5StickS3 (ESP32-S3-PICO-1-N8R8 + Hat2-Bus)
+  {
+    id: "m5sticks3-pico",
+    name: "M5Stack M5StickS3 (ESP32-S3-PICO-1-N8R8)",
+    chip: "ESP32-S3",
+    formFactor: "M5StickS3 + Hat2-Bus + Grove",
+    dimensions: "48.0mm x 24.0mm",
+    operatingVoltage: "3.3V Logic (M5PM1 PMIC)",
+    inputVoltage: "5V USB-C (USB-Serial/JTAG) / Dahili Pil",
+    totalGpios: 14,
+    adcPins: 6,
+    dacPins: 0,
+    interfaces: ["USB-Serial/JTAG", "Hat2-Bus SPI (G5/G4/G6)", "Grove UART/I2C (G9/G10)", "ST7789V2 TFT 240x135"],
+    strappingInstructions: [
+      "Bootloader (Manual): G0 (Download / Reset altı veya üst tuş kombinasyonu) basılıyken USB-C takın veya Reset atın.",
+      "Otomatik Flash: Dahili USB-Serial/JTAG portu DTR/RTS ile otomatik bootloader destekler (esptool --chip esp32s3).",
+      "Hat2-Bus SPI Paylaşımı: SCK=G5, MISO=G4, MOSI=G6; SD CS=G7, CC1101 CS=G2, nRF24 CS=G8 / CE=G1, PN532 CS=G43.",
+    ],
+    pins: [
+      { pinNumber: "G5", label: "SCK (SPI Hat2)", physicalPosition: "left", color: "comm", functions: ["SPI2_SCK", "SD/NRF24/CC1101"], description: "Hat2-Bus Ortak SPI Saat Hattı" },
+      { pinNumber: "G4", label: "MISO (SPI Hat2)", physicalPosition: "left", color: "comm", functions: ["SPI2_MISO"], description: "Hat2-Bus Ortak SPI Giriş" },
+      { pinNumber: "G6", label: "MOSI (SPI Hat2)", physicalPosition: "left", color: "comm", functions: ["SPI2_MOSI"], description: "Hat2-Bus Ortak SPI Çıkış" },
+      { pinNumber: "G8", label: "G8 (nRF24 CSN)", physicalPosition: "left", color: "gpio", functions: ["NRF24_CS", "GPIO8"], description: "nRF24L01+ Chip Select (CSN)" },
+      { pinNumber: "G1", label: "G1 (nRF24 CE)", physicalPosition: "left", color: "gpio", functions: ["NRF24_CE", "GPIO1"], description: "nRF24L01+ Chip Enable (CE)" },
+      { pinNumber: "G2", label: "G2 (CC1101 CS)", physicalPosition: "right", color: "gpio", functions: ["CC1101_CS", "GPIO2"], description: "CC1101 Chip Select" },
+      { pinNumber: "G7", label: "G7 (SD CS)", physicalPosition: "right", color: "gpio", functions: ["SD_CS", "GPIO7"], description: "SD Kart Chip Select" },
+      { pinNumber: "G9", label: "G9 (Grove Y)", physicalPosition: "right", color: "comm", functions: ["Grove_SCL", "IR_Mod"], description: "Grove Sarı Pin (SCL/TX)" },
+      { pinNumber: "G10", label: "G10 (Grove W)", physicalPosition: "right", color: "comm", functions: ["Grove_SDA", "GPIO10"], description: "Grove Beyaz Pin (SDA/RX)" },
+      { pinNumber: "3V3", label: "3.3V Output", physicalPosition: "right", color: "power", functions: ["3.3V Out"], description: "Harici Modül Beslemesi" },
+      { pinNumber: "GND", label: "Ground", physicalPosition: "right", color: "ground", functions: ["0V VSS"], description: "Ortak Toprak Hattı" },
+    ],
+  },
 ];

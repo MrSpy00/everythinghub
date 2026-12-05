@@ -86,6 +86,9 @@ export const AegisFlasherClient: React.FC = () => {
 
   const isSerialSupported = WebSerialManager.isSupported();
   const textDecoderRef = useRef<TextDecoder>(new TextDecoder('utf-8', { fatal: false }));
+  const rxLineBufferRef = useRef<string>("");
+  const rxFlushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [deepLinkNotice, setDeepLinkNotice] = useState<string | null>(null);
 
   const handleToggleLang = () => {
     const next = lang === "tr" ? "en" : "tr";
@@ -107,9 +110,7 @@ export const AegisFlasherClient: React.FC = () => {
   useEffect(() => {
     const manager = new WebSerialManager();
     manager.setOnLog(appendLog);
-    manager.setOnData((chunk) => {
-      setRxBytes((b) => b + chunk.length);
-      const text = textDecoderRef.current.decode(chunk, { stream: true });
+    const emitRxLine = (lineText: string, rawChunk?: Uint8Array) => {
       appendLog({
         id: `${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
         timestamp: new Date().toLocaleTimeString("tr-TR", {
@@ -120,11 +121,35 @@ export const AegisFlasherClient: React.FC = () => {
           fractionalSecondDigits: 3,
         }),
         direction: "rx",
-        text,
-        rawBytes: chunk,
+        text: lineText,
+        rawBytes: rawChunk,
       });
+    };
+
+    manager.setOnData((chunk) => {
+      setRxBytes((b) => b + chunk.length);
+      const decoded = textDecoderRef.current.decode(chunk, { stream: true });
+      if (!decoded) return;
+      rxLineBufferRef.current += decoded;
+
+      const lines = rxLineBufferRef.current.split(/\r?\n/);
+      rxLineBufferRef.current = lines.pop() ?? "";
+      for (const line of lines) {
+        if (line.length > 0) emitRxLine(line, chunk);
+      }
+
+      if (rxFlushTimerRef.current) clearTimeout(rxFlushTimerRef.current);
+      if (rxLineBufferRef.current.length > 0) {
+        rxFlushTimerRef.current = setTimeout(() => {
+          const rem = rxLineBufferRef.current;
+          rxLineBufferRef.current = "";
+          if (rem.length > 0) emitRxLine(rem);
+        }, 65);
+      }
     });
     manager.setOnDisconnect(() => {
+      if (rxFlushTimerRef.current) clearTimeout(rxFlushTimerRef.current);
+      rxLineBufferRef.current = "";
       setStatus("disconnected");
       setTelemetry(null);
       rawPortRef.current = null;
@@ -134,6 +159,7 @@ export const AegisFlasherClient: React.FC = () => {
     serialManagerRef.current = manager;
 
     return () => {
+      if (rxFlushTimerRef.current) clearTimeout(rxFlushTimerRef.current);
       manager.close();
     };
   }, [appendLog]);
@@ -392,6 +418,10 @@ export const AegisFlasherClient: React.FC = () => {
         { id: "3", name: "boot_app0.bin", offset: 0xe000, offsetHex: "0xe000", data: null, sizeBytes: 0, sourceType: "preset", status: "idle", progressPercent: 0 },
         { id: "4", name: "firmware.bin", offset: 0x10000, offsetHex: "0x10000", data: null, sizeBytes: 0, sourceType: "preset", status: "idle", progressPercent: 0 },
       ]);
+    } else if (presetId === "m5sticks3_8mb") {
+      setFiles([
+        { id: "1", name: "BruceEvolution-m5stack-sticks3.bin", offset: 0x0, offsetHex: "0x0", data: null, sizeBytes: 0, sourceType: "preset", status: "idle", progressPercent: 0 },
+      ]);
     } else if (presetId === "esp8266") {
       setFiles([
         { id: "1", name: "firmware.bin", offset: 0x0, offsetHex: "0x0", data: null, sizeBytes: 0, sourceType: "preset", status: "idle", progressPercent: 0 },
@@ -469,16 +499,19 @@ export const AegisFlasherClient: React.FC = () => {
 
     // Default ESP Flashing
     try {
-      if (!espEngineRef.current) {
-        espEngineRef.current = new EspFlasherEngine({
-          onLog: appendLog,
-          onProgress: (fileIdx, written, total, pct) => {
-            setProgressPercent(pct);
-          },
-          onStatusChange: (st) => {
-            setStatus(st as any);
-          },
-        });
+      if (!espEngineRef.current || espEngineRef.current.requiresResync()) {
+        if (!espEngineRef.current) {
+          espEngineRef.current = new EspFlasherEngine({
+            onLog: appendLog,
+            onProgress: (fileIdx, written, total, pct) => {
+              setProgressPercent(pct);
+            },
+            onStatusChange: (st) => {
+              setStatus(st as any);
+            },
+          });
+        }
+        setCurrentStatusText(lang === "tr" ? "Bootloader yeniden senkronize ediliyor..." : "Re-syncing bootloader...");
         await espEngineRef.current.connectAndDetect(rawPortRef.current, 115200, selectedBaud);
       }
 
@@ -602,6 +635,8 @@ export const AegisFlasherClient: React.FC = () => {
   useEffect(() => {
     if (deepLinkHandled.current || typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get("tab") as StudioTab | null;
+    if (tabParam) setActiveTab(tabParam);
     const flashUrl = params.get("flash");
     if (!flashUrl) return;
     deepLinkHandled.current = true;
@@ -612,13 +647,26 @@ export const AegisFlasherClient: React.FC = () => {
       : parseInt(rawOffset, 10);
     if (params.get("erase") === "1") setEraseAll(true);
 
-    void handleLoadCustomUrl(flashUrl, Number.isFinite(offset) ? offset : 0);
+    setDeepLinkNotice(flashUrl.split("/").pop() || flashUrl);
+    void handleLoadCustomUrl(flashUrl, Number.isFinite(offset) ? offset : 0).finally(() => {
+      setDeepLinkNotice(null);
+    });
   }, []);
+
+  const ensureEspBootloaderReady = async () => {
+    if (!espEngineRef.current || !rawPortRef.current) {
+      throw new Error(lang === "tr" ? "ESP cihazı bağlı değil." : "ESP device not connected.");
+    }
+    if (espEngineRef.current.requiresResync()) {
+      await espEngineRef.current.connectAndDetect(rawPortRef.current, 115200, selectedBaud);
+    }
+  };
 
   const handleReadFlashDump = async (offset: number, sizeBytes: number) => {
     if (!espEngineRef.current) return;
     try {
       setCurrentStatusText("Flash okunuyor...");
+      await ensureEspBootloaderReady();
       const dumpData = await espEngineRef.current.readFlashMemory(offset, sizeBytes);
       const blob = new Blob([dumpData as any], { type: "application/octet-stream" });
       const url = URL.createObjectURL(blob);
@@ -637,6 +685,7 @@ export const AegisFlasherClient: React.FC = () => {
     if (!espEngineRef.current) return;
     try {
       setCurrentStatusText("Tüm flash siliniyor...");
+      await ensureEspBootloaderReady();
       await espEngineRef.current.eraseChip();
       toast.success("Flash silindi.");
     } catch (err: any) {
@@ -647,6 +696,7 @@ export const AegisFlasherClient: React.FC = () => {
   const handleFlashNvs = async (nvsBinary: Uint8Array, offset: number) => {
     if (!espEngineRef.current) return;
     try {
+      await ensureEspBootloaderReady();
       const nvsFile: FlashPartitionFile = {
         id: "nvs_gen",
         name: "nvs_config.bin",
@@ -666,10 +716,8 @@ export const AegisFlasherClient: React.FC = () => {
   };
 
   const handleReadEfuses = async () => {
-    if (!espEngineRef.current) {
-      throw new Error(lang === "tr" ? "ESP cihazı bağlı değil." : "ESP device not connected.");
-    }
-    return await espEngineRef.current.readEfuses();
+    await ensureEspBootloaderReady();
+    return await espEngineRef.current!.readEfuses();
   };
 
   // Studio Tabs Definition
@@ -711,6 +759,17 @@ export const AegisFlasherClient: React.FC = () => {
         lang={lang}
         onToggleLang={handleToggleLang}
       />
+
+      {deepLinkNotice && (
+        <div className="px-4 py-2.5 rounded-2xl bg-violet-500/15 border border-violet-500/30 text-xs text-violet-200 flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-violet-400 animate-ping" />
+          <span>
+            {lang === "tr"
+              ? `Hazır imaj yükleniyor: ${deepLinkNotice}...`
+              : `Loading firmware image: ${deepLinkNotice}...`}
+          </span>
+        </div>
+      )}
 
       {/* Main Studio Navigation Tabs Bar */}
       <div className="flex items-center gap-2 overflow-x-auto p-2 rounded-3xl bg-zinc-950/70 border border-white/10 backdrop-blur-2xl shadow-2xl [&::-webkit-scrollbar]:h-0 scrollbar-none">

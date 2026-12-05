@@ -17,9 +17,14 @@ export class EspFlasherEngine {
   private transport: Transport | null = null;
   private port: any = null;
   private callbacks: EspFlasherCallbacks;
+  private needsResync = false;
 
   constructor(callbacks: EspFlasherCallbacks) {
     this.callbacks = callbacks;
+  }
+
+  public requiresResync(): boolean {
+    return this.needsResync;
   }
 
   private log(direction: SerialLogMessage["direction"], text: string) {
@@ -40,6 +45,10 @@ export class EspFlasherEngine {
     initialBaud: number = 115200,
     flashBaud: number = 921600
   ): Promise<{ loader: ESPLoader; telemetry: ChipTelemetry }> {
+    if (this.transport || this.esploader) {
+      await this.disconnect();
+    }
+    this.needsResync = false;
     this.port = port;
     this.callbacks.onStatusChange("syncing");
     this.log("sys", `ESP senkronizasyonu başlatılıyor (İlk Baud: ${initialBaud})...`);
@@ -322,17 +331,21 @@ export class EspFlasherEngine {
       await this.esploader.writeFlash(flashOptions);
       this.log("success", "Tüm yazılım bölümleri ESP flash belleğine başarıyla yazıldı ve doğrulandı.");
 
-      // Post-flash reset
+      // Post-flash reset puts the chip into user firmware; the next flash/dump/erase
+      // must re-enter the ROM bootloader before reusing the same serial port.
       try {
-        this.log("sys", "Cihaz sıfırlanıyor (Soft Reset)...");
+        this.log("sys", "Cihaz sıfırlanıyor (Hard Reset)...");
         await this.esploader.after("hard_reset");
+        this.needsResync = true;
         this.log("success", "Cihaz kullanıcı kodunu çalıştırmak üzere yeniden başlatıldı.");
       } catch (rstErr: any) {
+        this.needsResync = true;
         this.log("warn", `Yeniden başlatma uyarısı: ${rstErr.message || rstErr}`);
       }
 
       this.callbacks.onStatusChange("connected");
     } catch (err: any) {
+      this.needsResync = true;
       this.callbacks.onStatusChange("error");
       this.log("err", `Flaşlama esnasında hata: ${err.message || err}`);
       throw err;
@@ -459,16 +472,52 @@ export class EspFlasherEngine {
         console.warn("readFlashId error:", fErr);
       }
 
-      // 2. Read EFUSE_BLK0 registers (ESP32 / ESP32-S3)
-      const registerAddresses = [
-        { reg: "EFUSE_BLK0_RDATA0 (0x3FF5A000)", addr: 0x3ff5a000 },
-        { reg: "EFUSE_BLK0_RDATA1 (0x3FF5A004)", addr: 0x3ff5a004 },
-        { reg: "EFUSE_BLK0_RDATA2 (0x3FF5A008)", addr: 0x3ff5a008 },
-        { reg: "EFUSE_BLK0_RDATA3 (0x3FF5A00C)", addr: 0x3ff5a00c },
-        { reg: "EFUSE_BLK0_RDATA4 (0x3FF5A010)", addr: 0x3ff5a010 },
-        { reg: "EFUSE_BLK0_RDATA5 (0x3FF5A014)", addr: 0x3ff5a014 },
-        { reg: "EFUSE_BLK0_RDATA6 (0x3FF5A018)", addr: 0x3ff5a018 },
-      ];
+      // 2. Read chip-family-specific eFuse registers (ESP32 vs ESP32-S3/C3/C6/S2)
+      const chipName = String((this.esploader as any)?.chip?.CHIP_NAME || "ESP32").toUpperCase();
+      const isS3 = chipName.includes("S3");
+      const isC3 = chipName.includes("C3");
+      const isC6 = chipName.includes("C6");
+      const isS2 = chipName.includes("S2");
+
+      const registerAddresses = isS3
+        ? [
+            { reg: "EFUSE_RD_WR_DIS (0x6000702C)", addr: 0x6000702c },
+            { reg: "EFUSE_RD_REPEAT_DATA0 (0x60007044)", addr: 0x60007044 },
+            { reg: "EFUSE_RD_REPEAT_DATA1 (0x60007048)", addr: 0x60007048 },
+            { reg: "EFUSE_RD_REPEAT_DATA2 (0x6000704C)", addr: 0x6000704c },
+            { reg: "EFUSE_RD_REPEAT_DATA3 (0x60007050)", addr: 0x60007050 },
+            { reg: "EFUSE_RD_REPEAT_DATA4 (0x60007054)", addr: 0x60007054 },
+          ]
+        : isC3
+        ? [
+            { reg: "EFUSE_RD_WR_DIS (0x6000882C)", addr: 0x6000882c },
+            { reg: "EFUSE_RD_REPEAT_DATA0 (0x60008844)", addr: 0x60008844 },
+            { reg: "EFUSE_RD_REPEAT_DATA1 (0x60008848)", addr: 0x60008848 },
+            { reg: "EFUSE_RD_REPEAT_DATA2 (0x6000884C)", addr: 0x6000884c },
+          ]
+        : isC6
+        ? [
+            { reg: "EFUSE_RD_WR_DIS (0x600B482C)", addr: 0x600b482c },
+            { reg: "EFUSE_RD_REPEAT_DATA0 (0x600B4844)", addr: 0x600b4844 },
+            { reg: "EFUSE_RD_REPEAT_DATA1 (0x600B4848)", addr: 0x600b4848 },
+            { reg: "EFUSE_RD_REPEAT_DATA2 (0x600B484C)", addr: 0x600b484c },
+          ]
+        : isS2
+        ? [
+            { reg: "EFUSE_RD_WR_DIS (0x3F41A02C)", addr: 0x3f41a02c },
+            { reg: "EFUSE_RD_REPEAT_DATA0 (0x3F41A044)", addr: 0x3f41a044 },
+            { reg: "EFUSE_RD_REPEAT_DATA1 (0x3F41A048)", addr: 0x3f41a048 },
+            { reg: "EFUSE_RD_REPEAT_DATA2 (0x3F41A04C)", addr: 0x3f41a04c },
+          ]
+        : [
+            { reg: "EFUSE_BLK0_RDATA0 (0x3FF5A000)", addr: 0x3ff5a000 },
+            { reg: "EFUSE_BLK0_RDATA1 (0x3FF5A004)", addr: 0x3ff5a004 },
+            { reg: "EFUSE_BLK0_RDATA2 (0x3FF5A008)", addr: 0x3ff5a008 },
+            { reg: "EFUSE_BLK0_RDATA3 (0x3FF5A00C)", addr: 0x3ff5a00c },
+            { reg: "EFUSE_BLK0_RDATA4 (0x3FF5A010)", addr: 0x3ff5a010 },
+            { reg: "EFUSE_BLK0_RDATA5 (0x3FF5A014)", addr: 0x3ff5a014 },
+            { reg: "EFUSE_BLK0_RDATA6 (0x3FF5A018)", addr: 0x3ff5a018 },
+          ];
 
       for (const item of registerAddresses) {
         try {
@@ -484,24 +533,38 @@ export class EspFlasherEngine {
       }
 
       if (rawBlocks.length > 0) {
-        const reg0 = rawBlocks[0].valueNum;
-        flashEncryption = (reg0 & 0x01) !== 0;
-        secureBoot = (reg0 & (1 << 4)) !== 0;
-        jtagDisabled = (reg0 & (1 << 6)) !== 0;
-        chipRevision = (reg0 >> 20) & 0x07;
+        if (isS3 || isC3 || isC6 || isS2) {
+          const data0 = rawBlocks[1]?.valueNum ?? 0;
+          const data1 = rawBlocks[2]?.valueNum ?? 0;
+          const data2 = rawBlocks[3]?.valueNum ?? 0;
+          // Repeat blocks share the standard ESP32-S3/C3 layout:
+          // SPI_BOOT_CRYPT_CNT occupies bits [20:18] of DATA1; odd bit count enables encryption.
+          const cryptCnt = (data1 >> 18) & 0x07;
+          flashEncryption = ((cryptCnt & 1) ^ ((cryptCnt >> 1) & 1) ^ ((cryptCnt >> 2) & 1)) === 1;
+          secureBoot = (data2 & (1 << 20)) !== 0;
+          jtagDisabled = (data0 & ((1 << 1) | (1 << 4))) !== 0;
+          codingScheme = "RS (Reed-Solomon ECC)";
+          vddSdio = "3.3V Dahili SPI VDD";
+        } else {
+          const reg0 = rawBlocks[0].valueNum;
+          flashEncryption = (reg0 & 0x01) !== 0;
+          secureBoot = (reg0 & (1 << 4)) !== 0;
+          jtagDisabled = (reg0 & (1 << 6)) !== 0;
+          chipRevision = (reg0 >> 20) & 0x07;
 
-        const schemeCode = (reg0 >> 5) & 0x03;
-        codingScheme =
-          schemeCode === 0
-            ? "Yok (None / Standart)"
-            : schemeCode === 1
-            ? "3/4 Kodlama (3/4 Coding)"
-            : "Tekrar Kodlaması (Repeat)";
+          const schemeCode = (reg0 >> 5) & 0x03;
+          codingScheme =
+            schemeCode === 0
+              ? "Yok (None / Standart)"
+              : schemeCode === 1
+              ? "3/4 Kodlama (3/4 Coding)"
+              : "Tekrar Kodlaması (Repeat)";
 
-        if (rawBlocks.length > 4) {
-          const reg4 = rawBlocks[4].valueNum;
-          const vddBit = (reg4 & (1 << 16)) !== 0;
-          vddSdio = vddBit ? "1.8V LDO" : "3.3V Dahili Güç";
+          if (rawBlocks.length > 4) {
+            const reg4 = rawBlocks[4].valueNum;
+            const vddBit = (reg4 & (1 << 16)) !== 0;
+            vddSdio = vddBit ? "1.8V LDO" : "3.3V Dahili Güç";
+          }
         }
       }
 

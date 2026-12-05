@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useCallback } from "react";
 import {
   Search,
   Filter,
@@ -39,6 +39,45 @@ export const FirmwareCatalogTab: React.FC<FirmwareCatalogTabProps> = ({
   const [selectedVersions, setSelectedVersions] = useState<Record<string, string>>({});
   const [selectedBuildIndexes, setSelectedBuildIndexes] = useState<Record<string, number>>({});
   const [downloadingFwId, setDownloadingFwId] = useState<string | null>(null);
+  const [liveReleases, setLiveReleases] = useState<Record<string, {
+    tag: string;
+    publishedAt: string;
+    assets: { name: string; size: number; url: string }[];
+  }>>({});
+  const [syncingRepoId, setSyncingRepoId] = useState<string | null>(null);
+
+  const syncLiveRelease = useCallback(async (fwId: string, repoPath: string) => {
+    setSyncingRepoId(fwId);
+    try {
+      const res = await fetch(`/api/flasher/github?repo=${encodeURIComponent(repoPath)}&action=releases`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const rel = data?.releases?.[0];
+      if (!rel?.tag_name) return;
+      setLiveReleases((prev) => ({
+        ...prev,
+        [fwId]: {
+          tag: rel.tag_name,
+          publishedAt: rel.published_at || "",
+          assets: Array.isArray(rel.assets)
+            ? rel.assets.map((a: any) => ({
+                name: String(a.name || ""),
+                size: Number(a.size || 0),
+                url: String(a.browser_download_url || ""),
+              }))
+            : [],
+        },
+      }));
+    } catch {
+      // Static `releases/latest/download` fallback stays active when offline or rate-limited.
+    } finally {
+      setSyncingRepoId(null);
+    }
+  }, []);
+
+  useEffect(() => {
+    void syncLiveRelease("bruceevolution", "MrSpy00/BruceEvolution");
+  }, [syncLiveRelease]);
 
   const handleFlashClick = async (fw: FirmwareProfile, ver: string, idx: number) => {
     setDownloadingFwId(fw.id);
@@ -50,7 +89,32 @@ export const FirmwareCatalogTab: React.FC<FirmwareCatalogTabProps> = ({
   };
 
   const filteredCatalog = useMemo(() => {
-    return FIRMWARE_CATALOG.map((item) => getLocalizedFirmware(item, lang)).filter((item) => {
+    return FIRMWARE_CATALOG.map((item) => {
+      const localized = getLocalizedFirmware(item, lang);
+      const live = liveReleases[item.id];
+      if (!live) return localized;
+
+      const latestBuilds = (localized.builds[localized.latestVersion] || []).map((build) => ({
+        ...build,
+        version: live.tag,
+        parts: build.parts.map((part) => {
+          const filename = part.path.split("/").pop()?.toLowerCase();
+          const matched = live.assets.find((a) => a.name.toLowerCase() === filename);
+          return matched?.url ? { ...part, path: matched.url } : part;
+        }),
+      }));
+
+      return {
+        ...localized,
+        badge: live.tag,
+        latestVersion: live.tag,
+        availableVersions: [live.tag, ...localized.availableVersions.filter((v) => v !== live.tag)],
+        builds: {
+          ...localized.builds,
+          [live.tag]: latestBuilds,
+        },
+      };
+    }).filter((item) => {
       const matchCategory = selectedCategory === "all" || item.category === selectedCategory;
       const matchChip =
         selectedChip === "all" || item.supportedChips.includes(selectedChip as ChipFamily);
@@ -62,7 +126,7 @@ export const FirmwareCatalogTab: React.FC<FirmwareCatalogTabProps> = ({
         item.author.toLowerCase().includes(searchQuery.toLowerCase());
       return matchCategory && matchChip && matchSearch;
     });
-  }, [selectedCategory, selectedChip, searchQuery, lang]);
+  }, [selectedCategory, selectedChip, searchQuery, lang, liveReleases]);
 
   const getOffsetBadgeInfo = (offsetVal: number | string) => {
     const num = typeof offsetVal === "number" ? offsetVal : parseInt(offsetVal, 16) || 0;
@@ -389,6 +453,16 @@ export const FirmwareCatalogTab: React.FC<FirmwareCatalogTabProps> = ({
                     >
                       <BookOpen className="w-4 h-4" />
                     </a>
+                  )}
+                  {fw.id === "bruceevolution" && (
+                    <button
+                      type="button"
+                      onClick={() => syncLiveRelease("bruceevolution", "MrSpy00/BruceEvolution")}
+                      className="p-2.5 rounded-xl bg-zinc-900 border border-white/10 text-zinc-400 hover:text-violet-300 hover:bg-zinc-800 transition-all shadow-sm"
+                      title={lang === "tr" ? "Son sürümü GitHub API'den yenile" : "Sync latest release from GitHub API"}
+                    >
+                      <RefreshCw className={`w-4 h-4 ${syncingRepoId === "bruceevolution" ? "animate-spin text-violet-400" : ""}`} />
+                    </button>
                   )}
                 </div>
 

@@ -78,6 +78,7 @@ interface SmartUrlFlasherProps {
 }
 
 const POPULAR_FIRMWARE_PRESETS = [
+  { label: "BruceEvolution", query: "MrSpy00/BruceEvolution", chip: "M5StickS3 / ESP32-S3" },
   { label: "WLED", query: "Aircoookie/WLED", chip: "ESP32 / ESP8266" },
   { label: "Tasmota", query: "arendst/Tasmota", chip: "ESP32 / ESP8266" },
   { label: "Meshtastic", query: "meshtastic/firmware", chip: "ESP32 LoRa / nRF52" },
