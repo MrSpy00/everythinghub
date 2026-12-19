@@ -16,10 +16,12 @@
 
 <p align="center">
   <a href="#turkce-dokumantasyon">
+    <img src="public/flags/flag_tr.svg" alt="Türkçe" width="22" height="15" valign="middle" />
     <strong>Türkçe Dokümantasyon</strong>
   </a>
   &nbsp;&nbsp;&nbsp;•&nbsp;&nbsp;&nbsp;
   <a href="#english-documentation">
+    <img src="public/flags/flag_gb.svg" alt="English" width="22" height="15" valign="middle" />
     <strong>English Documentation</strong>
   </a>
 </p>
@@ -28,7 +30,8 @@
 
 </div>
 
-# Türkçe Dokümantasyon
+<a id="turkce-dokumantasyon"></a>
+# <img src="public/flags/flag_tr.svg" alt="Türkçe" width="28" height="19" valign="middle" /> Türkçe Dokümantasyon
 
 ## Canlı Uygulama
 **[https://www.everythinghub.com.tr/](https://www.everythinghub.com.tr/)**
@@ -135,7 +138,8 @@ npx eslint src/
 
 ---
 
-# English Documentation
+<a id="english-documentation"></a>
+# <img src="public/flags/flag_gb.svg" alt="English" width="28" height="19" valign="middle" /> English Documentation
 
 ## Live Application
 **[https://www.everythinghub.com.tr/](https://www.everythinghub.com.tr/)**
