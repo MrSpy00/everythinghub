@@ -232,3 +232,6 @@ stats.json
 !.gitattributes
 !.env.example
 !.env.template
+
+# Added by repository hygiene pass
+*.pyc
